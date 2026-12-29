@@ -17,6 +17,7 @@ abstract class ProductRepository {
     required String id,
     required double buy,
     required double sell,
+    double? wholesale,
   });
 
   /// إضافة منتج جديد

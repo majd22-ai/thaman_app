@@ -1,87 +1,245 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/constants/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'models/session_models.dart';
+import 'services/auth_controller.dart';
+import 'services/product_service.dart';
+import 'services/session_scope.dart';
+import 'features/auth/auth_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/products/products_screen.dart';
 import 'features/pricing/update_screen.dart';
 import 'features/history/history_screen.dart';
 import 'features/staff/staff_screen.dart';
+import 'features/settings/settings_screen.dart';
+import 'features/reports/reports_screen.dart';
 
-/// نقطة دخول التطبيق الرئيسية
-class ThamanApp extends StatelessWidget {
-  const ThamanApp({super.key});
-
+class ThamanApp extends StatefulWidget {
+  final ProductService? service;
+  final AuthController? authController;
+  const ThamanApp({super.key, this.service, this.authController});
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'ثمن',
-      theme: AppTheme.dark,
-      home: const MainNavigation(),
-    );
-  }
+  State<ThamanApp> createState() => _ThamanAppState();
 }
 
-/// التنقل الرئيسي بين الشاشات الخمس
+class _ThamanAppState extends State<ThamanApp> {
+  late final ProductService service = widget.service ?? ProductService();
+  @override
+  void dispose() {
+    if (widget.service == null) service.dispose();
+    super.dispose();
+  }
+
+  Widget _buildHome() {
+    final auth = widget.authController;
+    if (auth == null) return const MainNavigation();
+    return ListenableBuilder(
+      listenable: auth,
+      builder: (context, _) => auth.status == AuthStatus.authenticated
+          ? const MainNavigation()
+          : AuthScreen(controller: auth),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SessionScope(
+    service: service,
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'ثَمَن | THAMAN',
+      theme: AppTheme.dark,
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: _buildHome(),
+    ),
+  );
+}
+
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
-
   @override
   State<MainNavigation> createState() => _MainNavigationState();
 }
 
 class _MainNavigationState extends State<MainNavigation> {
   int _selected = 0;
+  final _scrolledTabs = List<bool>.filled(5, false);
+
+  Widget _trackScroll(int index, Widget child) =>
+      NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification.depth == 0 &&
+              notification.metrics.axis == Axis.vertical) {
+            final scrolled = notification.metrics.extentBefore > 0;
+            if (_scrolledTabs[index] != scrolled) {
+              setState(() => _scrolledTabs[index] = scrolled);
+            }
+          }
+          return false;
+        },
+        child: child,
+      );
 
   void _navigateTo(int index) => setState(() => _selected = index);
-
+  void _showUsers() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) {
+      final service = SessionScope.of(context);
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'محاكاة المستخدم المحلي',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              const Text('تبديل تجريبي للصلاحيات، دون تسجيل دخول'),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: service.users
+                      .map(
+                        (u) => ListTile(
+                          leading: Icon(
+                            u.role == UserRole.manager
+                                ? Icons.admin_panel_settings_outlined
+                                : Icons.visibility_outlined,
+                          ),
+                          title: Text(u.name),
+                          subtitle: Text(u.role.label),
+                          trailing: service.currentUser.id == u.id
+                              ? const Icon(
+                                  Icons.check_circle,
+                                  color: AppColors.gold,
+                                )
+                              : null,
+                          onTap: () {
+                            service.selectUser(u.id);
+                            Navigator.pop(context);
+                          },
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomeScreen(onNavigateTo: _navigateTo),
-      const ProductsScreen(),
-      const UpdateScreen(),
-      const HistoryScreen(),
-      const StaffScreen(),
-    ];
-
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        body: SafeArea(child: pages[_selected]),
-        bottomNavigationBar: NavigationBar(
-          backgroundColor: AppColors.card,
-          indicatorColor: AppColors.card2,
-          selectedIndex: _selected,
-          onDestinationSelected: _navigateTo,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'الرئيسية',
+    final service = SessionScope.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: _scrolledTabs[_selected]
+            ? AppColors.deep
+            : AppColors.bg,
+        animateColor: true,
+        title: Text(
+          service.settings.storeName,
+          style: const TextStyle(fontSize: 17),
+        ),
+        actions: [
+          IconButton(
+            key: const Key('switch-user'),
+            tooltip: 'محاكاة المستخدم',
+            onPressed: _showUsers,
+            icon: const Icon(Icons.account_circle_outlined),
+          ),
+          PopupMenuButton<String>(
+            key: const Key('more-menu'),
+            tooltip: 'المزيد',
+            onSelected: (value) => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => value == 'settings'
+                    ? const SettingsScreen()
+                    : const ReportsScreen(),
+              ),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.inventory_2_outlined),
-              selectedIcon: Icon(Icons.inventory_2),
-              label: 'المنتجات',
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'settings', child: Text('الإعدادات')),
+              PopupMenuItem(value: 'reports', child: Text('التقارير والتصدير')),
+            ],
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              child: Row(
+                children: [
+                  Icon(
+                    service.canManage
+                        ? Icons.verified_user_outlined
+                        : Icons.visibility_outlined,
+                    color: AppColors.gold,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${service.currentUser.name} · ${service.currentUser.role.label}',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+                  const Text(
+                    'تجريبي محلي',
+                    style: TextStyle(color: AppColors.gold, fontSize: 10),
+                  ),
+                ],
+              ),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.edit_note_outlined),
-              selectedIcon: Icon(Icons.edit_note),
-              label: 'الأسعار',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.history_outlined),
-              selectedIcon: Icon(Icons.history),
-              label: 'السجل',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.people_outline),
-              selectedIcon: Icon(Icons.people),
-              label: 'المناوبون',
+            Expanded(
+              child: IndexedStack(
+                index: _selected,
+                children: [
+                  _trackScroll(0, HomeScreen(onNavigateTo: _navigateTo)),
+                  _trackScroll(1, const ProductsScreen()),
+                  _trackScroll(2, const UpdateScreen()),
+                  _trackScroll(3, const HistoryScreen()),
+                  _trackScroll(4, const StaffScreen()),
+                ],
+              ),
             ),
           ],
         ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selected,
+        onDestinationSelected: _navigateTo,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'الرئيسية',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.inventory_2_outlined),
+            selectedIcon: Icon(Icons.inventory_2),
+            label: 'المنتجات',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.price_change_outlined),
+            selectedIcon: Icon(Icons.price_change),
+            label: 'الأسعار',
+          ),
+          NavigationDestination(icon: Icon(Icons.history), label: 'السجل'),
+          NavigationDestination(
+            icon: Icon(Icons.people_outline),
+            label: 'المناوبون',
+          ),
+        ],
       ),
     );
   }

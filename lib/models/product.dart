@@ -1,59 +1,66 @@
 import 'package:flutter/material.dart';
 
-/// نموذج المنتج — محدّث بـ id وتاريخ آخر تحديث
 class Product {
-  final String id;
-  final String name;
-  final String unit;
-  final double buy;
-  final double sell;
+  final String id, name, unit, category, type, shopId;
+  final double buy, sell, wholesale, unitsPerPack, unitCost;
+  final double? profitPercent;
   final IconData icon;
   final DateTime? updatedAt;
-
   const Product({
     required this.id,
     required this.name,
     required this.unit,
     required this.buy,
     required this.sell,
-    required this.icon,
+    double? wholesale,
+    this.category = '',
+    this.type = '',
+    this.shopId = 'local-shop',
+    this.unitsPerPack = 1,
+    double? unitCost,
+    this.profitPercent,
+    this.icon = Icons.inventory_2_outlined,
     this.updatedAt,
-  });
-
-  /// نسخ المنتج مع تعديل بعض الحقول
+  }) : wholesale = wholesale ?? sell,
+       unitCost = unitCost ?? buy;
   Product copyWith({
     String? id,
     String? name,
     String? unit,
+    String? category,
+    String? type,
+    String? shopId,
     double? buy,
     double? sell,
+    double? wholesale,
+    double? unitsPerPack,
+    double? unitCost,
+    double? profitPercent,
     IconData? icon,
     DateTime? updatedAt,
-  }) {
-    return Product(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      unit: unit ?? this.unit,
-      buy: buy ?? this.buy,
-      sell: sell ?? this.sell,
-      icon: icon ?? this.icon,
-      updatedAt: updatedAt ?? this.updatedAt,
-    );
-  }
+  }) => Product(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    unit: unit ?? this.unit,
+    category: category ?? this.category,
+    type: type ?? this.type,
+    shopId: shopId ?? this.shopId,
+    buy: buy ?? this.buy,
+    sell: sell ?? this.sell,
+    wholesale: wholesale ?? this.wholesale,
+    unitsPerPack: unitsPerPack ?? this.unitsPerPack,
+    unitCost: unitCost ?? this.unitCost,
+    profitPercent: profitPercent ?? this.profitPercent,
+    icon: icon ?? this.icon,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  double get profit => sell - unitCost;
 
-  /// هامش الربح
-  double get profit => sell - buy;
-
-  /// نسبة الربح كنسبة مئوية
-  double get profitMargin => buy > 0 ? (profit / buy) * 100 : 0;
-
+  /// Margin is measured against selling price; markup is against unit cost.
+  double get profitMargin => sell > 0 ? profit / sell * 100 : 0;
+  double get markup => unitCost > 0 ? profit / unitCost * 100 : 0;
   @override
-  String toString() => 'Product(id: $id, name: $name, buy: $buy, sell: $sell)';
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || (other is Product && other.id == id);
-
+  bool operator ==(Object other) => other is Product && other.id == id;
   @override
   int get hashCode => id.hashCode;
 }

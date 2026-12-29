@@ -1,115 +1,74 @@
-
 import 'package:flutter/material.dart';
-
-import '../../core/constants/app_colors.dart';
-import '../../models/product.dart';
-import '../../services/product_service.dart';
-import '../../shared/widgets/app_header.dart';
+import '../../services/session_scope.dart';
 import '../../shared/widgets/product_tile.dart';
 import '../../shared/widgets/section_title.dart';
+import '../../shared/widgets/ui_helpers.dart';
+import 'product_editor_screen.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
-
   @override
   State<ProductsScreen> createState() => _ProductsScreenState();
 }
 
 class _ProductsScreenState extends State<ProductsScreen> {
-  final _service = ProductService();
-
-  List<Product> _products = [];
-  bool _isLoading = true;
-
+  final _search = TextEditingController();
   @override
-  void initState() {
-    super.initState();
-    _loadProducts();
-  }
-
-  Future<void> _loadProducts() async {
-    try {
-      final all = await _service.getAll();
-
-      if (!mounted) return;
-
-      setState(() {
-        _products = all;
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _isLoading = false;
-      });
-    }
-  }
-
-  Future<void> _onSearch(String value) async {
-    try {
-      final results = await _service.search(value);
-
-      if (!mounted) return;
-
-      setState(() {
-        _products = results;
-      });
-    } catch (e) {
-      if (!mounted) return;
-    }
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
+    final s = SessionScope.of(context),
+        products = SessionScope.of(context).findProducts(_search.text);
+    return PageBody(
       children: [
-        const AppHeader(),
-        const SizedBox(height: 28),
-
-        const SectionTitle(title: 'المنتجات'),
+        Row(
+          children: [
+            const Expanded(child: SectionTitle(title: 'المنتجات')),
+            if (s.canManage)
+              FilledButton.icon(
+                key: const Key('add-product'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ProductEditorScreen(),
+                  ),
+                ),
+                icon: const Icon(Icons.add),
+                label: const Text('إضافة منتج'),
+              ),
+          ],
+        ),
         const SizedBox(height: 16),
-
         TextField(
-          onChanged: _onSearch,
-          style: const TextStyle(color: AppColors.white),
+          key: const Key('product-search'),
+          controller: _search,
+          onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: 'ابحث عن منتج...',
-            hintStyle: const TextStyle(color: AppColors.gray),
-            prefixIcon: const Icon(
-              Icons.search,
-              color: AppColors.gold,
-            ),
-            filled: true,
-            fillColor: AppColors.card,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide.none,
-            ),
+            labelText: 'ابحث عن منتج',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'مسح البحث',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(_search.clear),
+                  ),
           ),
         ),
-
-        const SizedBox(height: 18),
-
-        if (_isLoading)
-          const Center(
-            child: CircularProgressIndicator(
-              color: AppColors.gold,
-            ),
-          )
-        else if (_products.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text(
-              'لا توجد منتجات بهذا الاسم',
-              style: TextStyle(color: AppColors.gray),
-            ),
-          )
-        else
-          ..._products.map(
-            (p) => ProductTile(product: p),
+        const SizedBox(height: 12),
+        Text('${products.length} منتج'),
+        const SizedBox(height: 12),
+        if (!s.canManage) const ViewerNotice(),
+        if (products.isEmpty)
+          const EmptyState(
+            title: 'لا توجد نتائج',
+            message: 'جرّب اسماً آخر أو امسح البحث.',
           ),
+        ...products.map((p) => ProductTile(product: p)),
       ],
     );
   }
