@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../services/auth/local_mock_auth_gateway.dart';
 import '../../services/auth_controller.dart';
 import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/ui_helpers.dart';
@@ -49,6 +50,18 @@ class _AuthScreenState extends State<AuthScreen> {
     } else {
       await c.signIn(email: _email.text, password: _password.text);
     }
+  }
+
+  Future<void> _demoLogin(String email) async {
+    setState(() {
+      _registerMode = false;
+      _email.text = email;
+      _password.text = LocalMockAuthGateway.demoPassword;
+    });
+    await widget.controller.signIn(
+      email: email,
+      password: LocalMockAuthGateway.demoPassword,
+    );
   }
 
   @override
@@ -315,6 +328,105 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ),
                       ),
+                      if (c.isDemoMode && !isIncomplete) ...[
+                        const SizedBox(height: 16),
+                        Card(
+                          key: const Key('auth-demo-card'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.science_outlined,
+                                      color: AppColors.gold,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'حسابات تجريبية محلية (بدون إنترنت)',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.gold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'اضغط للتعبئة والدخول الفوري أو اكتب البيانات يدوياً للتجربة.',
+                                  style: TextStyle(
+                                    color: AppColors.mint,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                OutlinedButton.icon(
+                                  key: const Key('auth-demo-manager'),
+                                  onPressed: c.isBusy
+                                      ? null
+                                      : () => _demoLogin(
+                                          LocalMockAuthGateway.demoManagerEmail,
+                                        ),
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(
+                                      color: AppColors.gold,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                      horizontal: 14,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.admin_panel_settings_outlined,
+                                    color: AppColors.gold,
+                                  ),
+                                  label: const Text(
+                                    'دخول سريع كمدير · ${LocalMockAuthGateway.demoManagerEmail} / ${LocalMockAuthGateway.demoPassword}',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: AppColors.white,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                OutlinedButton.icon(
+                                  key: const Key('auth-demo-viewer'),
+                                  onPressed: c.isBusy
+                                      ? null
+                                      : () => _demoLogin(
+                                          LocalMockAuthGateway.demoViewerEmail,
+                                        ),
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(color: AppColors.border),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                      horizontal: 14,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.visibility_outlined,
+                                    color: AppColors.mint,
+                                  ),
+                                  label: const Text(
+                                    'دخول سريع كمشاهد · ${LocalMockAuthGateway.demoViewerEmail} / ${LocalMockAuthGateway.demoPassword}',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: AppColors.mint,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
           ),

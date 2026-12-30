@@ -13,11 +13,12 @@ enum AuthStatus {
 /// يدير حالة المصادقة وجلسة المستخدم في التطبيق ويعكسها للواجهات.
 class AuthController extends ChangeNotifier {
   final SupabaseAuthRepository repository;
+  final bool isDemoMode;
   AuthStatus _status = AuthStatus.initializing;
   String? _errorMessage;
   bool _busy = false;
 
-  AuthController(this.repository);
+  AuthController(this.repository, {this.isDemoMode = false});
 
   AuthStatus get status => _status;
   String? get errorMessage => _errorMessage;
@@ -146,6 +147,12 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
     try {
       await repository.signInWithGoogle();
+      if (isDemoMode) {
+        final user = await repository.restoreSession();
+        if (user != null) {
+          _status = AuthStatus.authenticated;
+        }
+      }
     } on AuthFailure catch (e) {
       _errorMessage = e.message;
     } finally {

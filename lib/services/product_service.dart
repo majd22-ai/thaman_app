@@ -311,6 +311,37 @@ class ProductService extends ChangeNotifier implements ProductRepository {
     notifyListeners();
   }
 
+  /// مزامنة المستخدم المسجّل دخوله (مثلاً من شاشة الدخول المحلية) مع الجلسة النشطة.
+  void syncAuthenticatedUser(AppUser user, {String? storeName}) {
+    final index = _users.indexWhere((u) => u.id == user.id);
+    if (index < 0) {
+      _users.add(
+        AppUser(
+          id: user.id,
+          name: user.name,
+          role: user.role,
+          shopId: user.shopId,
+        ),
+      );
+    }
+    _currentUserId = user.id;
+    final cleanStore = storeName?.trim();
+    if (cleanStore != null &&
+        cleanStore.isNotEmpty &&
+        cleanStore != _settings.storeName) {
+      _settings = AppSettings(
+        shopId: _settings.shopId,
+        storeName: cleanStore,
+        currency: _settings.currency,
+        wholesaleEnabled: _settings.wholesaleEnabled,
+        confirmExit: _settings.confirmExit,
+        profitMethod: _settings.profitMethod,
+        profitValue: _settings.profitValue,
+      );
+    }
+    notifyListeners();
+  }
+
   Product? product(String id) {
     for (final p in _products) {
       if (p.id == id) return p;

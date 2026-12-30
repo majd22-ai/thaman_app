@@ -25,8 +25,35 @@ class ThamanApp extends StatefulWidget {
 
 class _ThamanAppState extends State<ThamanApp> {
   late final ProductService service = widget.service ?? ProductService();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.authController?.addListener(_onAuthChanged);
+    _onAuthChanged();
+  }
+
+  @override
+  void didUpdateWidget(covariant ThamanApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.authController != widget.authController) {
+      oldWidget.authController?.removeListener(_onAuthChanged);
+      widget.authController?.addListener(_onAuthChanged);
+      _onAuthChanged();
+    }
+  }
+
+  void _onAuthChanged() {
+    final auth = widget.authController;
+    final user = auth?.currentUser;
+    if (auth != null && auth.status == AuthStatus.authenticated && user != null) {
+      service.syncAuthenticatedUser(user, storeName: auth.currentShopName);
+    }
+  }
+
   @override
   void dispose() {
+    widget.authController?.removeListener(_onAuthChanged);
     if (widget.service == null) service.dispose();
     super.dispose();
   }
@@ -37,7 +64,7 @@ class _ThamanAppState extends State<ThamanApp> {
     return ListenableBuilder(
       listenable: auth,
       builder: (context, _) => auth.status == AuthStatus.authenticated
-          ? const MainNavigation()
+          ? MainNavigation(onSignOut: auth.signOut)
           : AuthScreen(controller: auth),
     );
   }
@@ -58,7 +85,8 @@ class _ThamanAppState extends State<ThamanApp> {
 }
 
 class MainNavigation extends StatefulWidget {
-  const MainNavigation({super.key});
+  final Future<void> Function()? onSignOut;
+  const MainNavigation({super.key, this.onSignOut});
   @override
   State<MainNavigation> createState() => _MainNavigationState();
 }
@@ -128,6 +156,21 @@ class _MainNavigationState extends State<MainNavigation> {
                       .toList(),
                 ),
               ),
+              if (widget.onSignOut != null) ...[
+                const Divider(),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('sheet-sign-out'),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      widget.onSignOut!();
+                    },
+                    icon: const Icon(Icons.logout, color: AppColors.gold),
+                    label: const Text('تسجيل الخروج'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -157,17 +200,38 @@ class _MainNavigationState extends State<MainNavigation> {
           PopupMenuButton<String>(
             key: const Key('more-menu'),
             tooltip: 'المزيد',
-            onSelected: (value) => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => value == 'settings'
-                    ? const SettingsScreen()
-                    : const ReportsScreen(),
+            onSelected: (value) {
+              if (value == 'logout') {
+                widget.onSignOut?.call();
+                return;
+              }
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => value == 'settings'
+                      ? const SettingsScreen()
+                      : const ReportsScreen(),
+                ),
+              );
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'settings', child: Text('الإعدادات')),
+              const PopupMenuItem(
+                value: 'reports',
+                child: Text('التقارير والتصدير'),
               ),
-            ),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'settings', child: Text('الإعدادات')),
-              PopupMenuItem(value: 'reports', child: Text('التقارير والتصدير')),
+              if (widget.onSignOut != null)
+                const PopupMenuItem(
+                  key: Key('menu-sign-out'),
+                  value: 'logout',
+                  child: Row(
+                    children: [
+                      Icon(Icons.logout, size: 18, color: AppColors.gold),
+                      SizedBox(width: 8),
+                      Text('تسجيل الخروج'),
+                    ],
+                  ),
+                ),
             ],
           ),
         ],
