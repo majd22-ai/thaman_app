@@ -8,7 +8,6 @@ import '../../services/session_scope.dart';
 import '../../shared/widgets/draft_guard.dart';
 import '../../shared/widgets/section_title.dart';
 import '../../shared/widgets/ui_helpers.dart';
-import 'price_calculator_screen.dart';
 
 class UpdateScreen extends StatefulWidget {
   final String? productId;
@@ -420,71 +419,81 @@ class _UpdateScreenState extends State<UpdateScreen> {
             ),
             if (s.canManage) ...[
               const SizedBox(height: 10),
-              Card(
-                key: const Key('open-price-calculator-card'),
-                color: AppColors.cardElevated,
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  key: const Key('open-price-calculator'),
-                  leading: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: AppColors.goldSoft,
-                      borderRadius: BorderRadius.circular(12),
+              ExpansionTile(
+                initiallyExpanded: true,
+                title: const Text('حاسبة سعر البيع'),
+                subtitle: const Text('اختر الطريقة ثم طبّق السعر المقترح'),
+                children: [
+                  DropdownButtonFormField<ProfitMethod>(
+                    key: ValueKey(_method),
+                    initialValue: _method,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'طريقة احتساب الربح',
                     ),
-                    child: const Icon(
-                      Icons.calculate_outlined,
-                      color: AppColors.gold,
-                    ),
-                  ),
-                  title: const Text(
-                    'حاسبة سعر البيع',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Text(
-                    _suggested == null
-                        ? 'افتح الحاسبة لحساب السعر المقترح وتطبيقه'
-                        : 'سعر البيع المقترح: ${formatMoney(_suggested!)} ${s.settings.currency}',
-                    style: const TextStyle(color: AppColors.mint, fontSize: 12),
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_left,
-                    color: AppColors.gold,
-                  ),
-                  onTap: !editable
-                      ? null
-                      : () async {
-                          final result = await Navigator.push<CalculatedPriceResult>(
-                            context,
-                            MaterialPageRoute<CalculatedPriceResult>(
-                              builder: (_) => PriceCalculatorScreen(
-                                initialUnitCost: unitCost,
-                                initialMethod: _method,
-                                initialValue:
-                                    parsePrice(_value.text) ??
-                                    s.settings.profitValue,
-                                productName: p.name,
-                                allowApply: true,
-                              ),
-                            ),
-                          );
-                          if (result == null || !mounted) return;
-                          setState(() {
-                            _method = result.method;
-                            _value.text = formatMoney(result.value);
+                    items: ProfitMethod.values
+                        .map(
+                          (m) =>
+                              DropdownMenuItem(value: m, child: Text(m.label)),
+                        )
+                        .toList(),
+                    onChanged: editable
+                        ? (v) => setState(() {
+                            _method = v!;
                             _calculatorDirty = true;
-                            if (result.forWholesale) {
-                              _wholesale.text = formatMoney(result.price);
-                            } else {
-                              _sell.text = formatMoney(result.price);
-                            }
-                            _dirty = true;
-                          });
-                        },
-                ),
+                          })
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _value,
+                    enabled: editable,
+                    textDirection: TextDirection.ltr,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: _method == ProfitMethod.fixed
+                          ? 'مبلغ الربح'
+                          : 'نسبة الربح %',
+                    ),
+                    onChanged: (_) => setState(() => _calculatorDirty = true),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _suggested == null
+                        ? 'أدخل تكلفة وقيمة صحيحتين؛ هامش البيع أقل من 100%.'
+                        : 'سعر البيع المقترح: ${formatMoney(_suggested!)} ${s.settings.currency}',
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton(
+                        onPressed: !editable || _suggested == null
+                            ? null
+                            : () => setState(() {
+                                _sell.text = formatMoney(_suggested!);
+                                _dirty = true;
+                              }),
+                        child: const Text('تطبيق على التجزئة'),
+                      ),
+                      if (s.settings.wholesaleEnabled)
+                        OutlinedButton(
+                          onPressed: !editable || _suggested == null
+                              ? null
+                              : () => setState(() {
+                                  _wholesale.text = formatMoney(_suggested!);
+                                  _dirty = true;
+                                }),
+                          child: const Text('تطبيق على الجملة'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               FilledButton.icon(
                 key: const Key('save-prices'),
                 onPressed: editable ? _save : null,

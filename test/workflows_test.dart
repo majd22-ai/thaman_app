@@ -177,22 +177,10 @@ void main() {
       expect(find.text('تصدير PDF'), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      await more(tester, 'حاسبة سعر البيع');
-      expect(find.text('حساب سعر البيع والربح'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      await more(tester, 'وحدات القياس');
-      expect(find.text('الوحدات المعتمدة'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      await more(tester, 'محوّل الوحدات');
-      expect(find.text('حاسبة تحويل الوحدات'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
       await tab(tester, 'المناوبون');
       await tester.tap(find.text('عرض النشاط').first);
       await tester.pumpAndSettle();
-      expect(find.text('سجل المستخدم'), findsOneWidget);
+      expect(find.text('نشاط المستخدمين'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

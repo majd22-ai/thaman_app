@@ -6,16 +6,13 @@ import 'models/session_models.dart';
 import 'services/auth_controller.dart';
 import 'services/product_service.dart';
 import 'services/session_scope.dart';
-import 'features/auth/login_screen.dart';
+import 'features/auth/auth_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/products/products_screen.dart';
 import 'features/pricing/update_screen.dart';
-import 'features/pricing/price_calculator_screen.dart';
 import 'features/history/history_screen.dart';
 import 'features/staff/staff_screen.dart';
 import 'features/settings/settings_screen.dart';
-import 'features/settings/units_screen.dart';
-import 'features/settings/unit_converter_screen.dart';
 import 'features/reports/reports_screen.dart';
 
 class ThamanApp extends StatefulWidget {
@@ -68,7 +65,7 @@ class _ThamanAppState extends State<ThamanApp> {
       listenable: auth,
       builder: (context, _) => auth.status == AuthStatus.authenticated
           ? MainNavigation(onSignOut: auth.signOut)
-          : LoginScreen(controller: auth),
+          : AuthScreen(controller: auth),
     );
   }
 
@@ -173,7 +170,7 @@ class _MainNavigationState extends State<MainNavigation> {
                       Navigator.pop(context);
                       widget.onSignOut!();
                     },
-                    icon: const Icon(Icons.logout, color: AppColors.gold),
+                    icon: const Icon(Icons.logout, color: AppColors.danger),
                     label: const Text('تسجيل الخروج'),
                   ),
                 ),
@@ -212,16 +209,13 @@ class _MainNavigationState extends State<MainNavigation> {
                 widget.onSignOut?.call();
                 return;
               }
-              final Widget page = switch (value) {
-                'settings' => const SettingsScreen(),
-                'calculator' => const PriceCalculatorScreen(),
-                'units' => const UnitsScreen(),
-                'converter' => const UnitConverterScreen(),
-                _ => const ReportsScreen(),
-              };
               Navigator.push(
                 context,
-                MaterialPageRoute<void>(builder: (_) => page),
+                MaterialPageRoute<void>(
+                  builder: (_) => value == 'settings'
+                      ? const SettingsScreen()
+                      : const ReportsScreen(),
+                ),
               );
             },
             itemBuilder: (_) => [
@@ -229,18 +223,6 @@ class _MainNavigationState extends State<MainNavigation> {
               const PopupMenuItem(
                 value: 'reports',
                 child: Text('التقارير والتصدير'),
-              ),
-              const PopupMenuItem(
-                value: 'calculator',
-                child: Text('حاسبة سعر البيع'),
-              ),
-              const PopupMenuItem(
-                value: 'units',
-                child: Text('وحدات القياس'),
-              ),
-              const PopupMenuItem(
-                value: 'converter',
-                child: Text('محوّل الوحدات'),
               ),
               if (widget.onSignOut != null)
                 const PopupMenuItem(

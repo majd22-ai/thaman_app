@@ -132,12 +132,6 @@ void main() {
       // العودة لشاشة تسجيل الدخول
       expect(find.byKey(const Key('auth-submit')), findsOneWidget);
       expect(auth.status, AuthStatus.unauthenticated);
-
-      // فتح شاشة تسجيل محل جديد المستقلة (الواجهة 2)
-      await tester.tap(find.byKey(const Key('open-register-screen')));
-      await tester.pumpAndSettle();
-      expect(find.text('إنشاء حساب صاحب محل'), findsOneWidget);
-      expect(find.byKey(const Key('auth-shop-name')), findsOneWidget);
     });
   });
 }

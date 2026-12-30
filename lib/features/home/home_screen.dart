@@ -8,7 +8,6 @@ import '../../shared/widgets/product_tile.dart';
 import '../../shared/widgets/section_title.dart';
 import '../../shared/widgets/ui_helpers.dart';
 import '../products/product_editor_screen.dart';
-import '../pricing/price_calculator_screen.dart';
 import '../reports/reports_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -67,7 +66,10 @@ class HomeScreen extends StatelessWidget {
               ),
               title: Text(
                 'يوجد $belowCostCount منتج بسعر بيع أقل من تكلفة الوحدة',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               trailing: const Icon(Icons.chevron_left, color: AppColors.danger),
               onTap: () => Navigator.push(
@@ -103,17 +105,6 @@ class HomeScreen extends StatelessWidget {
           title: s.canManage ? 'تحديث الأسعار' : 'عرض الأسعار',
           subtitle: 'التجزئة والجملة وحساب الربح',
           onTap: () => onNavigateTo?.call(2),
-        ),
-        QuickActionTile(
-          icon: Icons.calculate_outlined,
-          title: 'حاسبة سعر البيع',
-          subtitle: 'احسب السعر المقترح وهامش الربح بسرعة',
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => const PriceCalculatorScreen(),
-            ),
-          ),
         ),
         QuickActionTile(
           icon: Icons.assessment_outlined,

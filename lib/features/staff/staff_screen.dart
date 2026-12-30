@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/formatters.dart';
 import '../../models/session_models.dart';
 import '../../services/session_scope.dart';
 import '../../shared/widgets/section_title.dart';
 import '../../shared/widgets/ui_helpers.dart';
-import 'activity_screen.dart';
 
 class StaffScreen extends StatelessWidget {
   const StaffScreen({super.key});
@@ -220,6 +220,39 @@ class _UserEditorDialogState extends State<UserEditorDialog> {
           child: const Text('حفظ المستخدم'),
         ),
       ],
+    );
+  }
+}
+
+class ActivityScreen extends StatelessWidget {
+  final String? userId;
+  const ActivityScreen({super.key, this.userId});
+  @override
+  Widget build(BuildContext context) {
+    final activities = SessionScope.of(
+      context,
+    ).activities.where((a) => userId == null || a.userId == userId).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('نشاط المستخدمين')),
+      body: PageBody(
+        children: [
+          if (activities.isEmpty)
+            const EmptyState(
+              title: 'لا يوجد نشاط بعد',
+              message: 'ستظهر هنا عمليات الإدارة المحلية.',
+              icon: Icons.manage_history,
+            ),
+          ...activities.map(
+            (a) => Card(
+              child: ListTile(
+                leading: const Icon(Icons.history, color: AppColors.gold),
+                title: Text(a.description),
+                subtitle: Text('${a.userName}\n${dateTimeLabel(a.at)}'),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
