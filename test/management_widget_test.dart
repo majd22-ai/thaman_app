@@ -116,8 +116,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(s.settings.currency, 'ر.ي');
       expect(s.product('p1')!.buy, 12000);
-      await reveal(tester, find.byTooltip('إضافة وحدة'));
-      await tester.tap(find.byTooltip('إضافة وحدة'));
+      await reveal(tester, find.text('وحدات القياس'));
+      await tester.tap(find.text('وحدات القياس'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-unit')));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextFormField, 'اسم الوحدة'),

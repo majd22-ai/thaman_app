@@ -47,22 +47,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('العلبة').last);
     await tester.pumpAndSettle();
-    await reveal(tester, find.widgetWithText(TextFormField, 'سعر الشراء'));
+    await reveal(
+      tester,
+      find.widgetWithText(TextFormField, 'إجمالي سعر الشراء (للمنتج أو العبوة)'),
+    );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'سعر الشراء'),
+      find.widgetWithText(TextFormField, 'إجمالي سعر الشراء (للمنتج أو العبوة)'),
       '10.125',
     );
     await reveal(
       tester,
-      find.widgetWithText(TextFormField, 'سعر بيع التجزئة'),
+      find.widgetWithText(TextFormField, 'سعر بيع التجزئة للوحدة'),
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'سعر بيع التجزئة'),
+      find.widgetWithText(TextFormField, 'سعر بيع التجزئة للوحدة'),
       '12.500',
     );
-    await reveal(tester, find.widgetWithText(TextFormField, 'سعر بيع الجملة'));
+    await reveal(
+      tester,
+      find.widgetWithText(TextFormField, 'سعر بيع الجملة للوحدة'),
+    );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'سعر بيع الجملة'),
+      find.widgetWithText(TextFormField, 'سعر بيع الجملة للوحدة'),
       '11.750',
     );
     await reveal(tester, find.text('حفظ المنتج'));
@@ -74,7 +80,7 @@ void main() {
     await tester.tap(find.text('شاي تجريبي'));
     await tester.pumpAndSettle();
     expect(find.text('تفاصيل المنتج'), findsOneWidget);
-    expect(find.text('2.375'), findsOneWidget);
+    expect(find.textContaining('2.375'), findsOneWidget);
     expect(s.products.take(6).map((p) => p.id), [
       'p1',
       'p2',
@@ -171,10 +177,22 @@ void main() {
       expect(find.text('تصدير PDF'), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      await more(tester, 'حاسبة سعر البيع');
+      expect(find.text('حساب سعر البيع والربح'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await more(tester, 'وحدات القياس');
+      expect(find.text('الوحدات المعتمدة'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await more(tester, 'محوّل الوحدات');
+      expect(find.text('حاسبة تحويل الوحدات'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
       await tab(tester, 'المناوبون');
       await tester.tap(find.text('عرض النشاط').first);
       await tester.pumpAndSettle();
-      expect(find.text('نشاط المستخدمين'), findsOneWidget);
+      expect(find.text('سجل المستخدم'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
