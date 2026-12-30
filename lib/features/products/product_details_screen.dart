@@ -69,7 +69,10 @@ class ProductDetailsScreen extends StatelessWidget {
                             '${formatMoney(p.wholesale)} ${s.settings.currency}',
                           ),
                         const Divider(),
-                        Metric('ربح وحدة التجزئة', formatMoney(p.profit)),
+                        Metric(
+                          'ربح وحدة التجزئة',
+                          '${formatMoney(p.profit)} ${s.settings.currency}',
+                        ),
                         Metric(
                           'هامش الربح من سعر البيع',
                           p.sell == 0
@@ -85,7 +88,7 @@ class ProductDetailsScreen extends StatelessWidget {
                         if (s.settings.wholesaleEnabled)
                           Metric(
                             'ربح وحدة الجملة',
-                            formatMoney(p.wholesale - p.unitCost),
+                            '${formatMoney(p.wholesale - p.unitCost)} ${s.settings.currency}',
                           ),
                         Metric(
                           'آخر تحديث للأسعار',
@@ -97,10 +100,26 @@ class ProductDetailsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (p.profit < 0)
-                  const Text(
-                    'تنبيه: سعر التجزئة أقل من التكلفة.',
-                    style: TextStyle(color: AppColors.gold),
+                if (p.profit < 0 ||
+                    (s.settings.wholesaleEnabled && p.wholesale < p.unitCost))
+                  Card(
+                    color: AppColors.dangerSoft,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: const BorderSide(color: AppColors.danger),
+                    ),
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.warning_amber_rounded,
+                        color: AppColors.danger,
+                      ),
+                      title: Text(
+                        p.profit < 0
+                            ? 'تنبيه: سعر التجزئة أقل من تكلفة الوحدة.'
+                            : 'تنبيه: سعر الجملة أقل من تكلفة الوحدة.',
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
                   ),
                 if (s.canManage) ...[
                   FilledButton.icon(

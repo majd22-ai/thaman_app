@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/constants/app_colors.dart';
 import '../../models/product.dart';
 import '../../services/session_scope.dart';
 import '../../core/utils/formatters.dart';
@@ -166,21 +167,41 @@ class _ProductEditorScreenState extends State<ProductEditorScreen> {
                 controller: _unitsPerPack,
                 label: 'عدد الوحدات داخل العبوة',
                 enabled: s.canManage,
+                onChanged: (_) => setState(() => _dirty = true),
               ),
               PriceInput(
                 controller: _buy,
-                label: 'سعر الشراء',
+                label: 'إجمالي سعر الشراء (للمنتج أو العبوة)',
                 enabled: s.canManage,
+                onChanged: (_) => setState(() => _dirty = true),
               ),
+              if (parsePrice(_buy.text) != null &&
+                  (parsePrice(_unitsPerPack.text) ?? 0) > 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Card(
+                    color: AppColors.cardElevated,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Metric(
+                        'تكلفة الوحدة الواحدة (محسوبة)',
+                        '${formatMoney(roundPrice(parsePrice(_buy.text)! / parsePrice(_unitsPerPack.text)!))} ${s.settings.currency}',
+                      ),
+                    ),
+                  ),
+                ),
               PriceInput(
                 controller: _sell,
-                label: 'سعر بيع التجزئة',
+                label: 'سعر بيع التجزئة للوحدة',
                 enabled: s.canManage,
               ),
               if (s.settings.wholesaleEnabled)
                 PriceInput(
                   controller: _wholesale,
-                  label: 'سعر بيع الجملة',
+                  label: 'سعر بيع الجملة للوحدة',
                   enabled: s.canManage,
                 ),
               FilledButton.icon(

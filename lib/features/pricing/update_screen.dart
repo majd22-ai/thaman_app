@@ -8,6 +8,7 @@ import '../../services/session_scope.dart';
 import '../../shared/widgets/draft_guard.dart';
 import '../../shared/widgets/section_title.dart';
 import '../../shared/widgets/ui_helpers.dart';
+import 'price_calculator_screen.dart';
 
 class UpdateScreen extends StatefulWidget {
   final String? productId;
@@ -382,9 +383,36 @@ class _UpdateScreenState extends State<UpdateScreen> {
                             (s.settings.wholesaleEnabled &&
                                 wholesale != null &&
                                 wholesale < unitCost)))
-                      const Text(
-                        'تنبيه: يوجد سعر بيع أقل من التكلفة.',
-                        style: TextStyle(color: AppColors.gold),
+                      Container(
+                        margin: const EdgeInsets.only(top: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.dangerSoft,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.danger),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              color: AppColors.danger,
+                              size: 18,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'تنبيه: يوجد سعر بيع أقل من تكلفة الوحدة.',
+                                style: TextStyle(
+                                  color: AppColors.white,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -392,81 +420,71 @@ class _UpdateScreenState extends State<UpdateScreen> {
             ),
             if (s.canManage) ...[
               const SizedBox(height: 10),
-              ExpansionTile(
-                initiallyExpanded: true,
-                title: const Text('حاسبة سعر البيع'),
-                subtitle: const Text('اختر الطريقة ثم طبّق السعر المقترح'),
-                children: [
-                  DropdownButtonFormField<ProfitMethod>(
-                    key: ValueKey(_method),
-                    initialValue: _method,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'طريقة احتساب الربح',
+              Card(
+                key: const Key('open-price-calculator-card'),
+                color: AppColors.cardElevated,
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  key: const Key('open-price-calculator'),
+                  leading: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: AppColors.goldSoft,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    items: ProfitMethod.values
-                        .map(
-                          (m) =>
-                              DropdownMenuItem(value: m, child: Text(m.label)),
-                        )
-                        .toList(),
-                    onChanged: editable
-                        ? (v) => setState(() {
-                            _method = v!;
-                            _calculatorDirty = true;
-                          })
-                        : null,
+                    child: const Icon(
+                      Icons.calculate_outlined,
+                      color: AppColors.gold,
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _value,
-                    enabled: editable,
-                    textDirection: TextDirection.ltr,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: _method == ProfitMethod.fixed
-                          ? 'مبلغ الربح'
-                          : 'نسبة الربح %',
-                    ),
-                    onChanged: (_) => setState(() => _calculatorDirty = true),
+                  title: const Text(
+                    'حاسبة سعر البيع',
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
+                  subtitle: Text(
                     _suggested == null
-                        ? 'أدخل تكلفة وقيمة صحيحتين؛ هامش البيع أقل من 100%.'
+                        ? 'افتح الحاسبة لحساب السعر المقترح وتطبيقه'
                         : 'سعر البيع المقترح: ${formatMoney(_suggested!)} ${s.settings.currency}',
+                    style: const TextStyle(color: AppColors.mint, fontSize: 12),
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      OutlinedButton(
-                        onPressed: !editable || _suggested == null
-                            ? null
-                            : () => setState(() {
-                                _sell.text = formatMoney(_suggested!);
-                                _dirty = true;
-                              }),
-                        child: const Text('تطبيق على التجزئة'),
-                      ),
-                      if (s.settings.wholesaleEnabled)
-                        OutlinedButton(
-                          onPressed: !editable || _suggested == null
-                              ? null
-                              : () => setState(() {
-                                  _wholesale.text = formatMoney(_suggested!);
-                                  _dirty = true;
-                                }),
-                          child: const Text('تطبيق على الجملة'),
-                        ),
-                    ],
+                  trailing: const Icon(
+                    Icons.chevron_left,
+                    color: AppColors.gold,
                   ),
-                  const SizedBox(height: 12),
-                ],
+                  onTap: !editable
+                      ? null
+                      : () async {
+                          final result = await Navigator.push<CalculatedPriceResult>(
+                            context,
+                            MaterialPageRoute<CalculatedPriceResult>(
+                              builder: (_) => PriceCalculatorScreen(
+                                initialUnitCost: unitCost,
+                                initialMethod: _method,
+                                initialValue:
+                                    parsePrice(_value.text) ??
+                                    s.settings.profitValue,
+                                productName: p.name,
+                                allowApply: true,
+                              ),
+                            ),
+                          );
+                          if (result == null || !mounted) return;
+                          setState(() {
+                            _method = result.method;
+                            _value.text = formatMoney(result.value);
+                            _calculatorDirty = true;
+                            if (result.forWholesale) {
+                              _wholesale.text = formatMoney(result.price);
+                            } else {
+                              _sell.text = formatMoney(result.price);
+                            }
+                            _dirty = true;
+                          });
+                        },
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               FilledButton.icon(
                 key: const Key('save-prices'),
                 onPressed: editable ? _save : null,

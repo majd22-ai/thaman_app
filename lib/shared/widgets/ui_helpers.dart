@@ -93,12 +93,17 @@ class EmptyState extends StatelessWidget {
 class ViewerNotice extends StatelessWidget {
   const ViewerNotice({super.key});
   @override
-  Widget build(BuildContext context) => const Card(
-    child: ListTile(
+  Widget build(BuildContext context) => Card(
+    color: AppColors.cardElevated,
+    child: const ListTile(
       leading: Icon(Icons.visibility_outlined, color: AppColors.gold),
-      title: Text('وضع المشاهد'),
+      title: Text(
+        'وضع المشاهد (عرض فقط)',
+        style: TextStyle(fontWeight: FontWeight.w700),
+      ),
       subtitle: Text(
-        'يمكنك العرض والبحث فقط. اختر مديراً من محاكاة المستخدم للإدارة.',
+        'يمكنك التصفح والبحث فقط. للإضافة والتعديل سجّل الخروج وادخل بحساب المدير.',
+        style: TextStyle(fontSize: 12, color: AppColors.mint),
       ),
     ),
   );

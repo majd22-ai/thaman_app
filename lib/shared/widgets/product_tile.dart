@@ -11,6 +11,8 @@ class ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currency = SessionScope.of(context).settings.currency;
+    final profit = product.profit;
+    final isLoss = profit < 0;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -23,43 +25,91 @@ class ProductTile extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              CircleAvatar(
-                backgroundColor: AppColors.deep,
-                child: Icon(product.icon, color: AppColors.gold),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: AppColors.deep,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isLoss ? AppColors.danger : AppColors.border,
+                  ),
+                ),
+                child: Icon(
+                  product.icon,
+                  color: isLoss ? AppColors.danger : AppColors.gold,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            product.name,
+                            style: const TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isLoss
+                                ? AppColors.dangerSoft
+                                : AppColors.successSoft,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            isLoss
+                                ? 'خسارة'
+                                : '+${formatMoney(profit)}',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: isLoss
+                                  ? AppColors.danger
+                                  : AppColors.success,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
                     Text(
-                      product.name,
+                      product.unitsPerPack != 1
+                          ? '${product.unit} · عبوة (${formatMoney(product.unitsPerPack)} وحدة)'
+                          : product.unit,
                       style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
+                        color: AppColors.muted,
+                        fontSize: 11.5,
                       ),
                     ),
-                    Text(
-                      product.unit,
-                      style: const TextStyle(
-                        color: AppColors.mint,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 7),
                     Wrap(
-                      spacing: 16,
+                      spacing: 14,
                       runSpacing: 4,
                       children: [
                         Text(
-                          'شراء ${formatMoney(product.buy)}',
-                          style: const TextStyle(fontSize: 12),
+                          'تكلفة الوحدة ${formatMoney(product.unitCost)}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.mint,
+                          ),
                         ),
                         Text(
                           'بيع ${formatMoney(product.sell)} $currency',
                           style: const TextStyle(
                             color: AppColors.gold,
-                            fontSize: 13,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -67,7 +117,8 @@ class ProductTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_left, color: AppColors.mint),
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_left, color: AppColors.muted),
             ],
           ),
         ),

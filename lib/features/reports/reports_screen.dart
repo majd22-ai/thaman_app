@@ -122,7 +122,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   ),
                   Metric(
                     'منتجات بيعها أقل من التكلفة',
-                    '${r.products.where((p) => p.sell < p.buy).length}',
+                    '${r.products.where((p) => p.sell < p.unitCost).length}',
                   ),
                 ],
               ),

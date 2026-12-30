@@ -6,13 +6,16 @@ import 'models/session_models.dart';
 import 'services/auth_controller.dart';
 import 'services/product_service.dart';
 import 'services/session_scope.dart';
-import 'features/auth/auth_screen.dart';
+import 'features/auth/login_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/products/products_screen.dart';
 import 'features/pricing/update_screen.dart';
+import 'features/pricing/price_calculator_screen.dart';
 import 'features/history/history_screen.dart';
 import 'features/staff/staff_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/settings/units_screen.dart';
+import 'features/settings/unit_converter_screen.dart';
 import 'features/reports/reports_screen.dart';
 
 class ThamanApp extends StatefulWidget {
@@ -65,7 +68,7 @@ class _ThamanAppState extends State<ThamanApp> {
       listenable: auth,
       builder: (context, _) => auth.status == AuthStatus.authenticated
           ? MainNavigation(onSignOut: auth.signOut)
-          : AuthScreen(controller: auth),
+          : LoginScreen(controller: auth),
     );
   }
 
@@ -123,10 +126,14 @@ class _MainNavigationState extends State<MainNavigation> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'محاكاة المستخدم المحلي',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                'الحساب الحالي والأدوار',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
-              const Text('تبديل تجريبي للصلاحيات، دون تسجيل دخول'),
+              const SizedBox(height: 4),
+              const Text(
+                'تبديل تجريبي سريع للصلاحيات أثناء الجلسة',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
               const SizedBox(height: 12),
               Flexible(
                 child: ListView(
@@ -193,7 +200,7 @@ class _MainNavigationState extends State<MainNavigation> {
         actions: [
           IconButton(
             key: const Key('switch-user'),
-            tooltip: 'محاكاة المستخدم',
+            tooltip: 'الحساب والصلاحيات',
             onPressed: _showUsers,
             icon: const Icon(Icons.account_circle_outlined),
           ),
@@ -205,13 +212,16 @@ class _MainNavigationState extends State<MainNavigation> {
                 widget.onSignOut?.call();
                 return;
               }
+              final Widget page = switch (value) {
+                'settings' => const SettingsScreen(),
+                'calculator' => const PriceCalculatorScreen(),
+                'units' => const UnitsScreen(),
+                'converter' => const UnitConverterScreen(),
+                _ => const ReportsScreen(),
+              };
               Navigator.push(
                 context,
-                MaterialPageRoute<void>(
-                  builder: (_) => value == 'settings'
-                      ? const SettingsScreen()
-                      : const ReportsScreen(),
-                ),
+                MaterialPageRoute<void>(builder: (_) => page),
               );
             },
             itemBuilder: (_) => [
@@ -220,13 +230,25 @@ class _MainNavigationState extends State<MainNavigation> {
                 value: 'reports',
                 child: Text('التقارير والتصدير'),
               ),
+              const PopupMenuItem(
+                value: 'calculator',
+                child: Text('حاسبة سعر البيع'),
+              ),
+              const PopupMenuItem(
+                value: 'units',
+                child: Text('وحدات القياس'),
+              ),
+              const PopupMenuItem(
+                value: 'converter',
+                child: Text('محوّل الوحدات'),
+              ),
               if (widget.onSignOut != null)
                 const PopupMenuItem(
                   key: Key('menu-sign-out'),
                   value: 'logout',
                   child: Row(
                     children: [
-                      Icon(Icons.logout, size: 18, color: AppColors.gold),
+                      Icon(Icons.logout, size: 18, color: AppColors.danger),
                       SizedBox(width: 8),
                       Text('تسجيل الخروج'),
                     ],
@@ -239,8 +261,10 @@ class _MainNavigationState extends State<MainNavigation> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            Container(
+              width: double.infinity,
+              color: AppColors.deep,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 7),
               child: Row(
                 children: [
                   Icon(
@@ -254,12 +278,27 @@ class _MainNavigationState extends State<MainNavigation> {
                   Expanded(
                     child: Text(
                       '${service.currentUser.name} · ${service.currentUser.role.label}',
-                      style: const TextStyle(fontSize: 11),
+                      style: const TextStyle(fontSize: 11.5),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const Text(
-                    'تجريبي محلي',
-                    style: TextStyle(color: AppColors.gold, fontSize: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.goldSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text(
+                      'تجريبي · بدون قاعدة بيانات',
+                      style: TextStyle(
+                        color: AppColors.gold,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
               ),
